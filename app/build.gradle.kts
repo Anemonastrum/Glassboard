@@ -72,7 +72,7 @@ android {
         }
     }
 
-    androidComponents.beforeVariants { variant ->
+    androidComponents.beforeVariants { variant: com.android.build.api.variant.ApplicationVariantBuilder ->
         if (variant.buildType == "runTests") variant.enableUnitTest = true
     }
 
