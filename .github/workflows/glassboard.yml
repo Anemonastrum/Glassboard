@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -58,15 +58,66 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - run: sdkmanager 'platforms;android-37.0' 'ndk;28.0.13004108'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare optional release signing
+        id: signing
+        env:
+          KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_KEYSTORE_BASE64 || '' }}
+          STORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_STORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_KEY_PASSWORD || '' }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib
+          names = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']
+          present = [bool(os.environ.get(n)) for n in names]
+          if any(present) and not all(present):
+              raise SystemExit('Incomplete Glassboard signing secrets')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('kind=' + ('signed' if all(present) else 'unsigned') + '\n')
+          if all(present):
+              path = pathlib.Path(os.environ['RUNNER_TEMP']) / 'glassboard.keystore'
+              path.write_bytes(base64.b64decode(os.environ['KEYSTORE'], validate=True))
+              path.chmod(0o600)
+              with open(os.environ['GITHUB_ENV'], 'a') as output:
+                  output.write(f'GLASSBOARD_KEYSTORE_PATH={path}\n')
+          PY
       - name: Build debug and release
-        run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --console=plain
+        env:
+          GLASSBOARD_STORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_STORE_PASSWORD || '' }}
+          GLASSBOARD_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_KEY_ALIAS || '' }}
+          GLASSBOARD_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GLASSBOARD_KEY_PASSWORD || '' }}
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --no-configuration-cache
+      - name: Verify APK identity and signatures
+        env:
+          SIGNING_KIND: ${{ steps.signing.outputs.kind }}
+        run: |
+          tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          for variant in debug release; do
+            apk=(app/build/outputs/apk/"$variant"/*.apk)
+            expected=io.github.anemonastrum.glassboard
+            [[ "$variant" != debug ]] || expected="$expected.debug"
+            "$tools/aapt" dump badging "${apk[0]}" | grep -F "package: name='$expected'"
+            "$tools/aapt" dump xmltree "${apk[0]}" AndroidManifest.xml > "$RUNNER_TEMP/$variant-manifest.txt"
+            grep -F 'helium314.keyboard.latin.LatinIME' "$RUNNER_TEMP/$variant-manifest.txt"
+            grep -F "$expected.clipprovider" "$RUNNER_TEMP/$variant-manifest.txt" || true
+            if [[ "$variant" == debug || "$SIGNING_KIND" == signed ]]; then
+              "$tools/apksigner" verify --verbose "${apk[0]}"
+            else
+              if "$tools/apksigner" verify "${apk[0]}"; then
+                echo 'Release unexpectedly signed'; exit 1
+              fi
+            fi
+          done
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/glassboard.keystore"
       - name: Checksums
         run: sha256sum app/build/outputs/apk/{debug,release}/*.apk > app/build/outputs/apk/SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -76,7 +127,7 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Glassboard-unsigned-release
+          name: Glassboard-${{ steps.signing.outputs.kind }}-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

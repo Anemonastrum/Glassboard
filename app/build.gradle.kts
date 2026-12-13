@@ -10,11 +10,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "io.github.anemonastrum.glassboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4301
-        versionName = "4.3-beta2"
+        versionCode = 1
+        versionName = "0.1.0"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -22,8 +22,21 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    signingConfigs {
+        val names = listOf("GLASSBOARD_KEYSTORE_PATH", "GLASSBOARD_STORE_PASSWORD", "GLASSBOARD_KEY_ALIAS", "GLASSBOARD_KEY_PASSWORD")
+        val values = names.map { System.getenv(it).orEmpty() }
+        require(values.all { it.isEmpty() } || values.all { it.isNotEmpty() }) { "Incomplete Glassboard signing configuration" }
+        if (values.all { it.isNotEmpty() }) create("glassboard") {
+            storeFile = file(values[0])
+            storePassword = values[1]
+            keyAlias = values[2]
+            keyPassword = values[3]
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("glassboard")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
@@ -66,10 +79,17 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "Glassboard_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
+    }
+
+    androidComponents.onVariants { variant: ApplicationVariant ->
+        variant.resValues.put(variant.makeResValueKey("string", "clipboard_provider_authority"),
+            variant.applicationId.map { com.android.build.api.variant.ResValue("$it.clipprovider", "Variant-specific provider") })
+        variant.resValues.put(variant.makeResValueKey("string", "gesture_data_provider_authority"),
+            variant.applicationId.map { com.android.build.api.variant.ResValue("$it.provider", "Variant-specific provider") })
     }
 
     androidComponents.beforeVariants { variant: com.android.build.api.variant.ApplicationVariantBuilder ->

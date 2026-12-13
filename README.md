@@ -1,4 +1,21 @@
-# HeliBoard
+# Glassboard
+
+An iOS-inspired glass keyboard fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard). Offline, GPL-3.0, built on the existing Kotlin/Java/C++ input engine. No Rust rewrite. Original upstream project details and credits follow below.
+
+## Glassboard builds
+
+[GitHub Actions](https://github.com/Anemonastrum/Glassboard/actions/workflows/glassboard.yml) builds debug and optimized release APKs on main pushes, pull requests and manual dispatch. All compilation, unit tests and lint run there. Download APKs from a successful run’s artifacts.
+
+- `Glassboard-debug`: installable debug-signed test APK (`io.github.anemonastrum.glassboard.debug`). Fresh runner debug keys can prevent updating an older test install; uninstall first if signatures differ (this removes app data).
+- `Glassboard-unsigned-release`: optimized but **not installable until signed** (`io.github.anemonastrum.glassboard`). Never substitute debug signing for production signing.
+- `Glassboard-signed-release`: produced only when all signing secrets below are configured. Preserve your production keystore for future updates.
+- `apk-checksums` and `verification-reports`: SHA-256 sums and test/lint reports.
+
+Optional repository Actions secrets: `GLASSBOARD_KEYSTORE_BASE64`, `GLASSBOARD_STORE_PASSWORD`, `GLASSBOARD_KEY_ALIAS`, `GLASSBOARD_KEY_PASSWORD`. Supply all four or none; partial configuration fails. Pull requests never receive signing secrets. Signing material is removed after the build. PAT is not a signing key and is never needed by build jobs.
+
+Glass styling and blur are under development. Physical-device checks remain required for typing, TalkBack, rotation, color contrast and frame pacing; build success alone does not prove iOS fidelity or improved speed.
+
+## Upstream HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
 
