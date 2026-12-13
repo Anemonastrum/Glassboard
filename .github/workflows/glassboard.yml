@@ -30,7 +30,7 @@ jobs:
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
-      - run: sdkmanager 'platforms;android-37' 'ndk;28.0.13004108'
+      - run: sdkmanager 'platforms;android-37.0' 'ndk;28.0.13004108'
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests and lint
         env:
@@ -62,7 +62,7 @@ jobs:
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
-      - run: sdkmanager 'platforms;android-37' 'ndk;28.0.13004108'
+      - run: sdkmanager 'platforms;android-37.0' 'ndk;28.0.13004108'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug and release
         run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --console=plain
