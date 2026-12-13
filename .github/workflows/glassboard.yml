@@ -40,6 +40,7 @@ jobs:
           chmod +x gradlew
           args=()
           if [[ -n "$TEST_FILTER" ]]; then args+=(--tests "$TEST_FILTER"); fi
+          ./gradlew :app:tasks --all --no-daemon --console=plain
           ./gradlew :app:testRunTestsUnitTest "${args[@]}" :app:lintRunTests --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
