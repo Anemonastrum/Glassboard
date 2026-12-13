@@ -1,0 +1,91 @@
+name: Glassboard
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Gradle test filter (empty runs full suite)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: glassboard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-37' 'ndk;28.0.13004108'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests and lint
+        env:
+          TEST_FILTER: ${{ inputs.tests }}
+        shell: bash
+        run: |
+          chmod +x gradlew
+          args=()
+          if [[ -n "$TEST_FILTER" ]]; then args+=(--tests "$TEST_FILTER"); fi
+          ./gradlew :app:testRunTestsUnitTest "${args[@]}" :app:lintRunTests --no-daemon --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-reports
+          path: app/build/reports
+          if-no-files-found: warn
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-37' 'ndk;28.0.13004108'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug and release
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --console=plain
+      - name: Checksums
+        run: sha256sum app/build/outputs/apk/{debug,release}/*.apk > app/build/outputs/apk/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glassboard-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glassboard-unsigned-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-checksums
+          path: app/build/outputs/apk/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-failure-reports
+          path: app/build/reports
+          if-no-files-found: warn
