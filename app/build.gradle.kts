@@ -72,6 +72,10 @@ android {
         }
     }
 
+    androidComponents.beforeVariants { variant ->
+        if (variant.buildType == "runTests") variant.enableUnitTest = true
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true
