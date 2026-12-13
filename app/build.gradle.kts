@@ -73,7 +73,9 @@ android {
     }
 
     androidComponents.beforeVariants { variant: com.android.build.api.variant.ApplicationVariantBuilder ->
-        if (variant.buildType == "runTests") variant.enableUnitTest = true
+        if (variant.buildType == "runTests") {
+            variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+        }
     }
 
     buildFeatures {
