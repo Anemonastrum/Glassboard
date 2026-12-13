@@ -117,6 +117,7 @@ public class LatinIME extends InputMethodService implements
 
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private SuggestionStripView mSuggestionStripView;
+    private InputView mGlassInputView;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -614,6 +615,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        if (mGlassInputView != null) mGlassInputView.clearGlassWindow();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -673,10 +675,14 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void setInputView(final View view) {
+        if (mGlassInputView != null) mGlassInputView.clearGlassWindow();
+        mGlassInputView = view instanceof InputView ? (InputView) view : null;
         super.setInputView(view);
         // updateSoftInputWindowLayoutParameters needs to happen after setInputView
         mKeyboardSwitcher.updateSoftInputWindowLayoutParameters();
         updateSuggestionStripView(view);
+        if (mGlassInputView != null)
+            mGlassInputView.setGlassWindow(getWindow().getWindow(), isFullscreenMode());
     }
 
     public void updateSuggestionStripView(View view) {
@@ -703,10 +709,13 @@ public class LatinIME extends InputMethodService implements
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInputView(editorInfo, restarting);
         mStatsUtilsManager.onStartInputView();
+        if (mGlassInputView != null)
+            mGlassInputView.setGlassWindow(getWindow().getWindow(), isFullscreenMode());
     }
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
+        if (mGlassInputView != null) mGlassInputView.clearGlassWindow();
         StatsUtils.onFinishInputView();
         mHandler.onFinishInputView(finishingInput);
         mStatsUtilsManager.onFinishInputView();
@@ -919,6 +928,8 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onWindowShown() {
         super.onWindowShown();
+        if (mGlassInputView != null)
+            mGlassInputView.setGlassWindow(getWindow().getWindow(), isFullscreenMode());
         if (isInputViewShown()) {
             mKeyboardSwitcher.onWindowShown();
             setNavigationBarColor();
@@ -928,6 +939,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onWindowHidden() {
+        if (mGlassInputView != null) mGlassInputView.clearGlassWindow();
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
         closeMainKeyboard();

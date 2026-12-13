@@ -13,7 +13,13 @@ An iOS-inspired glass keyboard fork of [HeliBoard](https://github.com/HeliBorg/H
 
 Optional repository Actions secrets: `GLASSBOARD_KEYSTORE_BASE64`, `GLASSBOARD_STORE_PASSWORD`, `GLASSBOARD_KEY_ALIAS`, `GLASSBOARD_KEY_PASSWORD`. Supply all four or none; partial configuration fails. Pull requests never receive signing secrets. Signing material is removed after the build. PAT is not a signing key and is never needed by build jobs.
 
-Glass styling and blur are under development. Physical-device checks remain required for typing, TalkBack, rotation, color contrast and frame pacing; build success alone does not prove iOS fidelity or improved speed.
+## Normal glass keyboard
+
+Glass is the fresh-install default style: softly rounded rectangular keys, compact visual gaps, regular Android sans-serif labels, matching suggestion/preview colors and light/dark gray palettes. Existing language layouts, typing/gesture engine, touch targets, custom fonts, background images and legacy themes remain available. Existing saved styles/palettes are not reset; select Glass in Appearance to opt in. No Apple fonts or assets are bundled. This is an approximation of normal iOS 27 styling, not the extra-transparent visual bug.
+
+Android 12+ native window backdrop blur is attempted only when the compositor supports it and the keyboard panel exactly fills the window decor. Full-height IME decor, floating/fullscreen keyboards, custom background images, older Android versions and disabled system blur use an opaque fallback. Most Android IME windows may therefore use the fallback. No screenshots, private APIs or blur of keyboard text are used.
+
+Android compilation, unit tests and lint for this change have not been completed: the baseline run was cancelled at user request and delivery proceeded without waiting for CI. Physical-device checks remain required for typing, TalkBack, rotation, live blur and frame pacing; source inspection alone does not prove iOS fidelity or improved speed.
 
 ## Upstream HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.

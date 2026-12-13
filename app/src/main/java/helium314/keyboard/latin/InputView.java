@@ -28,6 +28,9 @@ import kotlin.Unit;
 
 public final class InputView extends FrameLayout {
     private final Rect mInputViewRect = new Rect();
+    private final helium314.keyboard.latin.utils.GlassBlurController mGlassBlur = new helium314.keyboard.latin.utils.GlassBlurController();
+    private android.view.Window mGlassWindow;
+    private boolean mGlassFullscreen;
     private MainKeyboardView mMainKeyboardView;
     private KeyboardTopPaddingForwarder mKeyboardTopPaddingForwarder;
     private MoreSuggestionsViewCanceler mMoreSuggestionsViewCanceler;
@@ -48,6 +51,43 @@ public final class InputView extends FrameLayout {
         mMoreSuggestionsViewCanceler = new MoreSuggestionsViewCanceler(
                 mMainKeyboardView, suggestionStripView);
         ViewKt.doOnNextLayout(this, this::onNextLayout);
+    }
+
+    public void setGlassWindow(android.view.Window window, boolean fullscreen) {
+        mGlassBlur.detach();
+        mGlassWindow = window;
+        mGlassFullscreen = fullscreen;
+        updateGlassBlur();
+    }
+
+    public void clearGlassWindow() {
+        mGlassBlur.detach();
+        mGlassWindow = null;
+    }
+
+    private void updateGlassBlur() {
+        mGlassBlur.detach();
+        if (mGlassWindow == null) return;
+        final helium314.keyboard.latin.settings.SettingsValues settings = Settings.getValues();
+        if (!(settings.mColors instanceof helium314.keyboard.latin.common.GlassColors)) return;
+        final helium314.keyboard.latin.common.GlassColors colors =
+                (helium314.keyboard.latin.common.GlassColors) settings.mColors;
+        if (!helium314.keyboard.latin.utils.GlassBlurController.shouldBlur(
+                android.os.Build.VERSION.SDK_INT, true, true, colors.getHasCustomBackground(),
+                settings.mIsFloatingKeyboard, mGlassFullscreen)) return;
+        mGlassBlur.attach(mGlassWindow, findViewById(R.id.main_keyboard_frame), colors.isNight());
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        updateGlassBlur();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        clearGlassWindow();
+        super.onDetachedFromWindow();
     }
 
     public void setKeyboardTopPadding(final int keyboardTopPadding) {

@@ -55,7 +55,9 @@ public class KeyPreviewView extends TextView {
         setTextColor(drawParams.mPreviewTextColor);
         setTextSize(TypedValue.COMPLEX_UNIT_PX, key.selectPreviewTextSize(drawParams)
                 * Settings.getValues().mFontSizeMultiplier);
-        KeyboardTypeface.applyToTextView(this, key.getPreviewLabel(), key.selectPreviewTypeface(drawParams));
+        KeyboardTypeface.applyToTextView(this, key.getPreviewLabel(),
+                Settings.getValues().mColors instanceof helium314.keyboard.latin.common.GlassColors
+                        ? android.graphics.Typeface.DEFAULT : key.selectPreviewTypeface(drawParams));
         // TODO Should take care of temporaryShiftLabel here.
         setTextAndScaleX(key.getPreviewLabel());
     }
